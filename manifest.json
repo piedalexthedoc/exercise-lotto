@@ -1,0 +1,12 @@
+{
+  "name": "EXERCISE LOTTO",
+  "short_name": "EXERCISE LOTTO",
+  "description": "Générateur quotidien de cinq exercices pour 300 répétitions.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#111827",
+  "lang": "fr"
+}
