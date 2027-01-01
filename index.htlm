@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#172033">
+
+  <title>EXERCISE LOTTO</title>
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+</head>
+
+<body>
+
+  <main class="container">
+
+    <header>
+      <h1>EXERCISE LOTTO</h1>
+      <p>Ton entraînement quotidien aléatoire</p>
+    </header>
+
+    <section class="lotto">
+
+      <h2>Ta séance du jour</h2>
+
+      <p>
+        5 exercices sélectionnés aléatoirement.
+      </p>
+
+      <button id="drawButton">
+        TIRER MES 5 EXERCICES
+      </button>
+
+      <div id="results" aria-live="polite">
+        <p>Appuie sur le bouton pour commencer.</p>
+      </div>
+
+      <div class="total-box">
+        <h2>Total de répétitions</h2>
+        <p>
+          <span id="total">0</span> / 300
+        </p>
+      </div>
+
+    </section>
+
+    <footer>
+      <p>EXERCISE LOTTO - 300 REPETITIONS</p>
+    </footer>
+
+  </main>
+
+  <script src="app.js"></script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js")
+          .catch(error => {
+            console.log("Service Worker:", error);
+          });
+      });
+    }
+  </script>
+
+</body>
+</html>
