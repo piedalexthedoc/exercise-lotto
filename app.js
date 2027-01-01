@@ -1,18 +1,93 @@
 const STORAGE_KEY = "exerciseLottoLibrary";
 const HISTORY_KEY = "exerciseLottoHistory";
 
-const DIFFICULTIES = {
-  facile: 1.4,
-  intermediaire: 1,
-  difficile: 0.6
-};
+const initialExercises = [
+  [1, "KB au sol devant pied : remontée croisée et développé militaire"],
+  [2, "KB au sol devant pied : remontée croisée sans développé militaire"],
+  [3, "Rotation du KB dans le dos, changement de main et élévation horizontale"],
+  [4, "Halo autour du bassin"],
+  [5, "Halo autour du bassin puis power punch"],
+  [6, "Halo cervical en position squat"],
+  [7, "Halo cervical en squat puis développé militaire à deux mains"],
+  [8, "Halo cervical en squat avec rotation de poignée"],
+  [9, "Halo cervical puis élévation latérale à deux bras tendus"],
+  [10, "Halo cervical, rotation du buste et élévation à 90 degrés"],
+  [11, "Buste tourné, remontée du KB et échange de main en position haute"],
+  [12, "Prise du KB au sol à deux mains, halo cervical et repose pied opposé"],
+  [13, "Halo avec KB à deux mains, arrivée en position inverse"],
+  [14, "Semi-squat avec KB à deux mains, balancier droite/gauche"],
+  [15, "Chop en prenant le KB et non la poignée"],
+  [16, "KB swings"],
+  [17, "Full stop KB swing"],
+  [18, "Full stop KB swing"],
+  [19, "Side swing to rack"],
+  [20, "Side swing to snatch"],
+  [21, "Side swing to thruster"],
+  [22, "Power punches"],
+  [23, "Suitcase deadlift"],
+  [24, "Figure 8s"],
+  [25, "Tactical cleans"],
+  [26, "Tactical clean and press"],
+  [27, "Lawn mower starters"],
+  [28, "Chop ups"],
+  [29, "Punch out to press"],
+  [30, "Push press"],
+  [31, "Side to side"],
+  [32, "Infinite uppercuts"],
+  [33, "Figure 8 S"],
+  [34, "Coiled step swing"],
+  [35, "WTFS"],
+  [36, "MFERS"],
+  [37, "Punch outs"],
+  [38, "Single hand squats"],
+  [39, "Goblet squat"],
+  [40, "Double hand thrusters"],
+  [41, "Single hand thrusters"],
+  [42, "KB rows"],
+  [43, "Single hand KB swings"],
+  [44, "Single hand KB swing avec changement de main en position haute"],
+  [45, "Single hand side swings"],
+  [46, "Lateral swings"],
+  [47, "Lateral swing to halo"],
+  [48, "Cross body cleans"],
+  [49, "Devils halo"],
+  [50, "Halo bas, bras tendus devant, changement de main en haut"],
+  [51, "Squat avec un bras toujours tendu tenant un KB"],
+  [52, "Squat avec rotation du buste et arc de cercle bras tendu"],
+  [53, "Halo cervical puis élévation latérale du KB"],
+  [54, "KB bras tendu : seiza, lunge, seiza"],
+  [55, "KB bras tendu : alternance de lunges"],
+  [56, "KB au sol : squat, prise une main, redressement et développé militaire"],
+  [57, "Coiled swing latéral en alternance"],
+  [58, "Squat façon Jefferson avec KB à deux mains puis redressement"],
+  [59, "KB swing une main, finir bras tendu au-dessus de la tête"],
+  [60, "KB bras tendu devant hanche, mouvement courbe vers l'autre hanche"],
+  [61, "KB au sol, déplacement bras tendu vers l'autre pied"],
+  [62, "KB au sol, halo cervical, changement de main et dépôt opposé"],
+  [63, "Halo cervical puis lunge avec mouvement de pagaie"],
+  [64, "Halo cervical puis lunge avec mouvement de marteau"],
+  [65, "WTFS avec squat en position intermédiaire"],
+  [66, "Position de pompe, projection du KB en avant puis retour"],
+  [67, "Side swing to rack puis punch frontal"],
+  [68, "Alternance row/DM"]
+];
 
 function getLibrary() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-  } catch {
-    return [];
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved !== null) return JSON.parse(saved);
+  } catch (error) {
+    console.error(error);
   }
+
+  const library = initialExercises.map(([number, name]) => ({
+    number,
+    name,
+    difficulty: null
+  }));
+
+  saveLibrary(library);
+  return library;
 }
 
 function saveLibrary(library) {
@@ -27,42 +102,140 @@ function getHistory() {
   }
 }
 
-function saveHistory(history) {
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+function updateCount() {
+  document.getElementById("libraryCount").textContent =
+    getLibrary().length + " exercices dans ta bibliothèque";
 }
 
-// Création de l'interface de gestion
-function createInterface() {
+function addExercise() {
+  const name = document.getElementById("exerciseName").value.trim();
+  const message = document.getElementById("addMessage");
+
+  if (!name) {
+    message.textContent = "Indique le nom de l'exercice.";
+    return;
+  }
+
+  const library = getLibrary();
+
+  const nextNumber = library.length
+    ? Math.max(...library.map(e => e.number)) + 1
+    : 1;
+
+  library.push({
+    number: nextNumber,
+    name,
+    difficulty: null
+  });
+
+  saveLibrary(library);
+
+  document.getElementById("exerciseName").value = "";
+  message.textContent = "Exercice n°" + nextNumber + " ajouté !";
+
+  updateCount();
+}
+
+function weightedDraw(pool, history) {
+  const now = Date.now();
+
+  const weights = pool.map(exercise => {
+    const last = history[exercise.number] || 0;
+    const days = last
+      ? Math.min((now - last) / 86400000, 30)
+      : 30;
+
+    return 1 + days;
+  });
+
+  const total = weights.reduce((a, b) => a + b, 0);
+  let random = Math.random() * total;
+
+  for (let i = 0; i < pool.length; i++) {
+    random -= weights[i];
+    if (random <= 0) return pool[i];
+  }
+
+  return pool[pool.length - 1];
+}
+
+function calculateRepetitions(selected) {
+  // Répartition provisoire égale : 60 répétitions par exercice.
+  // La pondération par difficulté sera ajoutée ultérieurement.
+  return selected.map(() => 60);
+}
+
+function drawExercises() {
+  const library = getLibrary();
+
+  if (library.length < 5) {
+    alert("Il faut au moins 5 exercices.");
+    return;
+  }
+
+  const history = getHistory();
+  const pool = [...library];
+  const selected = [];
+
+  for (let i = 0; i < 5; i++) {
+    const exercise = weightedDraw(pool, history);
+    selected.push(exercise);
+
+    pool.splice(
+      pool.findIndex(e => e.number === exercise.number),
+      1
+    );
+  }
+
+  const repetitions = calculateRepetitions(selected);
+  const results = document.getElementById("results");
+
+  results.innerHTML = "";
+
+  selected.forEach((exercise, index) => {
+    const card = document.createElement("div");
+    card.className = "exercise";
+
+    const title = document.createElement("h3");
+    title.textContent =
+      "N° " + exercise.number + " — " + exercise.name;
+
+    const reps = document.createElement("p");
+    reps.textContent =
+      repetitions[index] + " répétitions";
+
+    card.append(title, reps);
+    results.appendChild(card);
+
+    history[exercise.number] = Date.now();
+  });
+
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+
+  document.getElementById("total").textContent =
+    repetitions.reduce((a, b) => a + b, 0);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  getLibrary();
+
   const lotto = document.querySelector(".lotto");
 
   const management = document.createElement("section");
+
   management.innerHTML = `
     <hr>
     <h2>MA BIBLIOTHÈQUE</h2>
-    <p id="libraryCount">0 exercices enregistrés</p>
+    <p id="libraryCount"></p>
 
     <h3>Ajouter un exercice</h3>
 
     <input id="exerciseName"
       type="text"
-      placeholder="Nom de l'exercice">
-
-    <input id="exerciseCategory"
-      type="text"
-      placeholder="Catégorie">
-
-    <label for="exerciseDifficulty">
-      Difficulté
-    </label>
-
-    <select id="exerciseDifficulty">
-      <option value="facile">Facile</option>
-      <option value="intermediaire">Intermédiaire</option>
-      <option value="difficile">Difficile</option>
-    </select>
+      placeholder="Nom du nouvel exercice">
 
     <button id="addExercise">
-      AJOUTER À MA BIBLIOTHÈQUE
+      AJOUTER UN EXERCICE
     </button>
 
     <p id="addMessage" aria-live="polite"></p>
@@ -73,205 +246,8 @@ function createInterface() {
   document.getElementById("addExercise")
     .addEventListener("click", addExercise);
 
-  updateLibraryCount();
-}
-
-// Ajouter un exercice sans limite de quantité
-function addExercise() {
-  const name = document.getElementById("exerciseName")
-    .value.trim();
-
-  const category = document.getElementById("exerciseCategory")
-    .value.trim();
-
-  const difficulty = document.getElementById("exerciseDifficulty")
-    .value;
-
-  const message = document.getElementById("addMessage");
-
-  if (!name || !category) {
-    message.textContent =
-      "Merci de renseigner le nom et la catégorie.";
-    return;
-  }
-
-  const library = getLibrary();
-
-  if (library.some(exercise =>
-    exercise.name.toLowerCase() === name.toLowerCase()
-  )) {
-    message.textContent = "Cet exercice existe déjà.";
-    return;
-  }
-
-  library.push({
-    id: crypto.randomUUID(),
-    name,
-    category,
-    difficulty
-  });
-
-  saveLibrary(library);
-
-  document.getElementById("exerciseName").value = "";
-  document.getElementById("exerciseCategory").value = "";
-
-  message.textContent = "Exercice ajouté avec succès !";
-
-  updateLibraryCount();
-}
-
-// Afficher le nombre d'exercices
-function updateLibraryCount() {
-  const count = document.getElementById("libraryCount");
-
-  if (count) {
-    const total = getLibrary().length;
-    count.textContent = total + " exercices enregistrés";
-  }
-}
-
-// Tirage aléatoire pondéré par la date du dernier tirage
-function weightedDraw(pool, history) {
-  const now = Date.now();
-
-  const weights = pool.map(exercise => {
-    const lastDate = history[exercise.id] || 0;
-
-    const daysSince = lastDate
-      ? Math.min((now - lastDate) / 86400000, 30)
-      : 30;
-
-    return 1 + daysSince;
-  });
-
-  const total = weights.reduce((a, b) => a + b, 0);
-
-  let random = Math.random() * total;
-
-  for (let i = 0; i < pool.length; i++) {
-    random -= weights[i];
-
-    if (random <= 0) return pool[i];
-  }
-
-  return pool[pool.length - 1];
-}
-
-// Tirer cinq exercices différents en équilibrant les catégories
-function drawFive(library, history) {
-  const categories = [...new Set(
-    library.map(exercise => exercise.category)
-  )];
-
-  const selected = [];
-
-  while (selected.length < 5) {
-    const remaining = library.filter(exercise =>
-      !selected.some(item => item.id === exercise.id)
-    );
-
-    if (!remaining.length) break;
-
-    const usedCategories = new Set(
-      selected.map(exercise => exercise.category)
-    );
-
-    const unusedCategoryPool = remaining.filter(
-      exercise => !usedCategories.has(exercise.category)
-    );
-
-    const pool = unusedCategoryPool.length
-      ? unusedCategoryPool
-      : remaining;
-
-    selected.push(weightedDraw(pool, history));
-  }
-
-  return selected;
-}
-
-// Répartir exactement 300 répétitions selon la difficulté
-function calculateRepetitions(selected) {
-  const weights = selected.map(
-    exercise => DIFFICULTIES[exercise.difficulty]
-  );
-
-  const totalWeight = weights.reduce((a, b) => a + b, 0);
-
-  const exact = weights.map(
-    weight => 300 * weight / totalWeight
-  );
-
-  const repetitions = exact.map(
-    value => Math.floor(value)
-  );
-
-  let remaining = 300 - repetitions.reduce((a, b) => a + b, 0);
-
-  const order = exact
-    .map((value, index) => ({
-      index,
-      remainder: value - Math.floor(value)
-    }))
-    .sort((a, b) => b.remainder - a.remainder);
-
-  for (let i = 0; i < remaining; i++) {
-    repetitions[order[i].index]++;
-  }
-
-  return repetitions;
-}
-
-// Générer la séance
-function drawExercises() {
-  const library = getLibrary();
-
-  if (library.length < 5) {
-    alert("Ajoute au moins 5 exercices à ta bibliothèque.");
-    return;
-  }
-
-  const history = getHistory();
-  const selected = drawFive(library, history);
-
-  const repetitions = calculateRepetitions(selected);
-
-  const results = document.getElementById("results");
-  results.innerHTML = "";
-
-  selected.forEach((exercise, index) => {
-    const card = document.createElement("div");
-    card.className = "exercise";
-
-    const title = document.createElement("h3");
-    title.textContent = exercise.name;
-
-    const category = document.createElement("p");
-    category.textContent = "Catégorie : " + exercise.category;
-
-    const difficulty = document.createElement("p");
-    difficulty.textContent = "Difficulté : " + exercise.difficulty;
-
-    const reps = document.createElement("p");
-    reps.textContent = "Répétitions : " + repetitions[index];
-
-    card.append(title, category, difficulty, reps);
-    results.appendChild(card);
-
-    history[exercise.id] = Date.now();
-  });
-
-  saveHistory(history);
-
-  document.getElementById("total").textContent =
-    repetitions.reduce((a, b) => a + b, 0);
-}
-
-// Initialisation
-document.addEventListener("DOMContentLoaded", () => {
-  createInterface();
-
   document.getElementById("drawButton")
     .addEventListener("click", drawExercises);
+
+  updateCount();
 });
